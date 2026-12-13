@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RieMusic — Музыка без границ и подписок</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121215;
+      --surface-hover: #18181c;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #fafafa;
+      --text-muted: #a1a1aa;
+      --accent: #ffffff;
+      --accent-text: #09090b;
+      --glow: rgba(139, 92, 246, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Фоновое свечение */
+    .ambient-glow {
+      position: absolute;
+      top: -150px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.18) 0%, rgba(9, 9, 11, 0) 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Шапка */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(9, 9, 11, 0.75);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 28px;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    /* Кнопка Google Auth */
+    .btn-auth {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-auth:hover {
+      background: var(--surface-hover);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Плашка статуса авторизации (появляется при редиректе) */
+    #auth-banner {
+      display: none;
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      border-radius: 16px;
+      padding: 20px;
+      margin: 24px auto 0;
+      text-align: center;
+    }
+
+    #auth-banner h3 {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    #auth-banner p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    /* Главный блок (Hero) */
+    .hero {
+      padding: 80px 0 60px;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      margin-bottom: 20px;
+      background: linear-gradient(180deg, #ffffff 0%, #a1a1aa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: 18px;
+      color: var(--text-muted);
+      max-width: 580px;
+      margin: 0 auto 36px;
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 56px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 14px 28px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 14px 24px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+    }
+
+    /* Мокап окна плеера */
+    .app-mockup {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.8);
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .mockup-header {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-left: 6px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .mockup-screen {
+      background: #0c0c0e;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      height: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Секция возможностей (Bento Grid) */
+    .section {
+      padding: 80px 0;
+    }
+
+    .section-label {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #818cf8;
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 40px;
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 32px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .card:hover {
+      border-color: rgba(255, 255, 255, 0.18);
+      transform: translateY(-2px);
+    }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      font-size: 20px;
+    }
+
+    .card h3 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .card p {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* FAQ */
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px;
+    }
+
+    summary {
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::after {
+      content: '+';
+      font-size: 20px;
+      color: var(--text-muted);
+    }
+
+    details[open] summary::after {
+      content: '−';
+    }
+
+    details p {
+      margin-top: 14px;
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* Подвал */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0;
+      margin-top: 40px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .bento-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-glow"></div>
+
+  <!-- Шапка -->
+  <header>
+    <div class="container nav-inner">
+      <a href="#" class="logo">
+        <div class="logo-icon">R</div>
+        <span>RieMusic</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#features">Возможности</a>
+        <a href="#faq">Вопросы</a>
+        <a href="#download">Скачать</a>
+      </nav>
+
+      <button class="btn-auth" id="google-login-btn" onclick="startGoogleAuth()">
+        <svg width="16" height="16" viewBox="0 0 24 24">
+          <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+          <path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 6.9C.6 8.8 0 10.8 0 12s.6 3.2 1.6 5.1l3.7-2.8z"/>
+          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 20.4 7.4 24 12 24z"/>
+        </svg>
+        <span id="auth-btn-text">Войти</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Баннер успешного входа -->
+    <div id="auth-banner">
+      <h3>Авторизация прошла успешно!</h3>
+      <p>Если приложение RieMusic не открылось автоматически, нажмите на кнопку ниже.</p>
+      <a id="deep-link-btn" href="#" class="btn-primary">Открыть в RieMusic</a>
+    </div>
+
+    <!-- Главный блок -->
+    <section class="hero" id="download">
+      <div class="badge">Бесплатно навсегда • Без рекламы и подписок</div>
+      <h1>Твоя музыка.<br>Ничего лишнего.</h1>
+      <p>Десктопный плеер с чистым звуком, встроенным эквалайзером и полным контролем над твоими данными.</p>
+
+      <div class="hero-actions">
+        <a href="RieMusic.exe" class="RieMusic.exe">Скачать для Windows</a>
+        <button class="btn-secondary" onclick="startGoogleAuth()">Синхронизировать аккаунт</button>
+      </div>
+
+      <div class="app-mockup">
+        <div class="mockup-header">
+          <div class="dot"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+        </div>
+                <div class="mockup-screen" style="height: auto; border: none;">
+          <img src="screen.png" alt="Интерфейс RieMusic" style="width: 100%; height: auto; display: block; border-radius: 14px;">
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Преимущества -->
+    <section class="section" id="features">
+      <div class="section-label">01 Преимущества</div>
+      <h2 class="section-title">Создан для ценителей звука</h2>
+
+      <div class="bento-grid">
+        <div class="card">
+          <div class="card-icon">∞</div>
+          <h3>Бесплатно навсегда</h3>
+          <p>Никаких платных тарифов, скрытых подписок и ограничений на количество треков. Все функции открыты сразу после установки.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🎚️</div>
+          <h3>Качество звука</h3>
+          <p>Воспроизведение без потери качества, гибкий многополосный эквалайзер и тонкая настройка аудиопотока под твои наушники.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-icon">🛡️</div>
+          <h3>Приватность</h3>
+          <p>Мы не собираем телеметрию и не продаем историю прослушиваний. Твои плейлисты и кэш хранятся локально на твоем устройстве.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Частые вопросы -->
+    <section class="section" id="faq">
+      <div class="section-label">02 Вопросы</div>
+      <h2 class="section-title">Частые вопросы</h2>
+
+      <div class="faq-list">
+        <details>
+          <summary>Зачем нужен вход через Google?</summary>
+          <p>Аккаунт Google используется только для удобной авторизации и синхронизации твоей медиатеки между сессиями. Пароли и личные данные не передаются сторонним серверам.</p>
+        </details>
+
+        <details>
+          <summary>Плеер действительно полностью бесплатный?</summary>
+          <p>Да, RieMusic распространяется бесплатно навсегда. В приложении нет рекламы, встроенных покупок или искусственного урезания битрейта.</p>
+        </details>
+
+        <details>
+          <summary>Как вернуться в приложение после входа на сайте?</summary>
+          <p>После выбора аккаунта Google браузер автоматически предложит открыть приложение RieMusic и передаст токен авторизации внутрь плеера.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>© 2026 RieMusic. Бесплатный музыкальный плеер.</div>
+      <div>Приватность • Качество • Свобода</div>
+    </div>
+  </footer>
+
+  <script>
+    // ВСТАВЬ СЮДА СВОЙ CLIENT ID ИЗ GOOGLE CLOUD CONSOLE
+    const GOOGLE_CLIENT_ID = '339938115503-nnl5ei5ocovkoqjsn19p7fo2ml5rmuoo.apps.googleusercontent.com';
+
+    // Адрес этой страницы (добавь его в Authorized redirect URIs в Google Console)
+    const REDIRECT_URI = window.location.origin + window.location.pathname;
+
+    // Протокол твоего десктопного приложения
+    const APP_PROTOCOL = 'riemusic://auth';
+
+    function startGoogleAuth() {
+      const authUrl = new URL('https://google.com');
+      authUrl.searchParams.set('client_id', GOOGLE_CLIENT_ID);
+      authUrl.searchParams.set('redirect_uri', REDIRECT_URI);
+      authUrl.searchParams.set('response_type', 'token');
+      authUrl.searchParams.set('scope', 'openid email profile');
+      authUrl.searchParams.set('prompt', 'select_account');
+
+      window.location.href = authUrl.toString();
+    }
+
+    // Проверяем, вернулся ли пользователь от Google с токеном в URL
+    window.addEventListener('DOMContentLoaded', () => {
+      const hash = window.location.hash;
+      const search = window.location.search;
+
+      if (hash.includes('access_token=') || search.includes('code=')) {
+        const payload = hash ? hash.substring(1) : search.substring(1);
+        const appDeepLink = `${APP_PROTOCOL}?${payload}`;
+
+        document.getElementById('auth-banner').style.display = 'block';
+        document.getElementById('auth-btn-text').textContent = 'Аккаунт подключен';
+
+        const deepLinkBtn = document.getElementById('deep-link-btn');
+        deepLinkBtn.href = appDeepLink;
+
+        window.location.href = appDeepLink;
+      }
+    });
+  </script>
+</body>
+</html>
